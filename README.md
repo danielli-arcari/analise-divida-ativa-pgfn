@@ -34,4 +34,78 @@ A base do modelo é um Star Schema clássico ao redor da fato central (`f_divida
 
 * **Por que o modelo virou um Snowflake parcial (`d_categoria`):** as tabelas agregadas vindas da camada Gold (`mapa_pj`, `top_devedores` e `fluxo_trimestral`) têm granularidades diferentes da fato principal e não descem até o nível de `ID_TIPO_DIVIDA`. Em vez de forçar relacionamentos muitos para muitos, espalhar `TREATAS` em várias medidas DAX ou obrigar quem usa o painel a clicar em dois filtros diferentes na mesma tela, criei uma dimensão conformada pequena (`d_categoria`, com apenas 3 linhas). Ela conecta todas as tabelas em relacionamento `1:*` de direção única, sem perda de performance.
 * **Trava de seleção única no trimestre (estoque não se soma):** dívida ativa é saldo, não é venda mensal. Somar o 1º trimestre com o 2º duplicaria quem continuou devendo nos dois períodos. Por isso o filtro `Trimestre de Referência` trabalha em seleção única (padrão no 2º Trimestre) e a comparação entre T1 e T2 fica isolada na tabela `fluxo_trimestral`.
-* **Chave composta no Raio X do Devedor (`CHAVE_DEVEDOR`):** uma mesma empresa pode aparecer em mais de uma categoria (por exemplo, Tributária e Previdenciária) e nos dois trimestres. Para ligar `top_devedores` a `top_devedores_tributos` em relacionamento `1:*` limpo, criei a
+* **Chave composta no Raio X do Devedor (`CHAVE_DEVEDOR`):** uma mesma empresa pode aparecer em mais de uma categoria (por exemplo, Tributária e Previdenciária) e nos dois trimestres. Para ligar `top_devedores` a `top_devedores_tributos` em relacionamento `1:*` limpo, criei a chave composta `ID_DEVEDOR | TRIMESTRE_REFERENCIA | CATEGORIA_DIVIDA`. Escolhi o separador `|` porque os próprios CNPJs já possuem hífen.
+
+![Modelagem de Dados](assets/modelagem.png)
+
+## Principais achados (2º Trimestre de 2026)
+
+* **Tamanho e composição do estoque:** o total chegou a R$ 3.441,82 bilhões em 34,45 milhões de inscrições (83,48% Tributária, 13,95% Previdenciária e 2,57% Não Tributária). Do 1º para o 2º trimestre, a dívida tributária cresceu em volume de inscrições, enquanto a previdenciária encolheu levemente.
+* **Peso da judicialização:** 79,41% do valor total (R$ 2,73 trilhões) já está em execução fiscal. Na categoria Previdenciária, esse índice chega a 88%.
+* **Gargalo das dívidas de baixo valor:** existem 3.730.309 inscrições ajuizadas com valor igual ou inferior a R$ 20 mil. Elas representam 47,7% do volume de processos na Justiça, mas uma fatia muito pequena do valor financeiro em jogo.
+* **Potencial de recuperação:** a faixa de Média Chance concentra R$ 2.198,65 bilhões (63,88% do estoque), sendo o principal espaço para negociação. Já a faixa de Baixa Chance / Irrecuperável soma R$ 91,84 bilhões (2,67%).
+* **Concentração nos maiores devedores:** os 10 maiores devedores nacionais concentram 7,9% de toda a dívida ativa em poucas inscrições, quase 100% judicializadas. Dentro desse grupo, 11,5% do montante está ligado a empresas falidas ou em massa falida.
+* **Problema de qualidade na origem:** a classificação "Não Informado" aparece como a 3ª maior origem da dívida (R$ 458,37 bilhões), mostrando uma lacuna relevante de preenchimento na base pública.
+
+## Estrutura do dashboard
+
+O painel foi dividido em cinco páginas, saindo do panorama geral até chegar às ações práticas.
+
+### 1. Visão Geral
+Reúne o estoque consolidado, quantidade de inscrições, ticket médio, taxa global de judicialização, divisão por tipo de pessoa e categoria, além do fluxo entre o 1º e o 2º trimestres (permanência, novas entradas, saídas e quebras de acordo).
+
+![Visão Geral](assets/visao_geral.png)
+
+### 2. Saúde e Judicialização
+Mostra a distribuição do estoque por potencial de recuperação, a proporção de valores ajuizados em cada categoria e o destaque para o volume de inscrições ajuizadas de até R$ 20 mil.
+
+![Saúde e Judicialização](assets/saude_judicializacao.png)
+
+### 3. Perfil e Mapa
+Cruza a distribuição geográfica por estado (com São Paulo liderando em volume financeiro), as maiores origens da dívida por tributo e o ranking dos maiores devedores nacionais, incluindo o peso de empresas em falência.
+
+![Perfil e Mapa](assets/perfil_mapa.png)
+
+### 4. Raio X do Devedor
+Funciona por busca direta da razão social ou por detalhamento (drill-through) clicando com o botão direito em qualquer empresa na aba Perfil e Mapa. Exibe o valor total, a quantidade de inscrições, o percentual do valor já ajuizado (calculado sobre o dinheiro e não sobre a contagem de processos, porque o risco está no montante) e a abertura exata por tributo.
+
+![Raio X do Devedor](assets/raioX_devedor.png)
+
+### 5. Recomendações
+Conecta quatro indicadores dinâmicos do próprio modelo a medidas concretas de gestão: desjudicialização de créditos de até R$ 20 mil com base na Portaria MF nº 75/2012 e no Tema 1.184 do STF (priorizando protesto em cartório, negativação e parcelamento no portal Regularize), foco em transação tributária para o estoque de Média Chance, atuação judicial dedicada ao Top 10 e massas falidas, e saneamento da carteira de Baixa Chance.
+
+![Recomendações](assets/recomendacoes.png)
+
+## Privacidade e cuidados com a LGPD
+
+A LGPD protege dados de pessoas físicas, e não dados de empresas (CNPJ e razão social são públicos). Mesmo trabalhando com uma base aberta do Governo Federal, apliquei o princípio da minimização:
+
+* Na camada Silver, o CPF de pessoa física é convertido em um código anônimo com `SHA-256` e salt, e o nome da pessoa física é descartado.
+* O número da inscrição, que identifica um débito específico, fica fora da tabela que alimenta a camada Gold.
+* No painel, dados de pessoas físicas aparecem somente em totais agrupados, sem permitir a identificação de nenhum cidadão.
+* Nenhum arquivo bruto da PGFN é publicado neste repositório.
+
+## Limitações e próximos passos
+
+* A base aberta utilizada não traz o rating oficial de capacidade de pagamento (CAPAG) da PGFN. Por isso, a classificação de potencial de recuperação usada no painel é uma estimativa construída a partir da situação da inscrição. Incorporar o CAPAG oficial seria o próximo passo natural para refinar essa leitura.
+* A base também não inclui o CNAE das empresas, o que impede a análise por setor econômico sem o cruzamento com a base pública de CNPJs da Receita Federal.
+* Vale uma investigação específica sobre os R$ 458,37 bilhões classificados como "Não Informado" para melhorar a rastreabilidade por tributo.
+
+## Arquivos, código e documentação
+
+* [Notebook no Databricks com o pipeline completo (.ipynb)](arquivo_databricks/)
+* [Download do arquivo Power BI (.pbix na aba Releases)](https://github.com/danielli-arcari/analise-divida-ativa-pgfn/releases/latest)
+* [Dashboard Power BI exportado em PDF](docs/Projeto_divida_ativa_uniao_2026_PDF.pdf)
+* [Roteiro Técnico e Dicionário de Dados para Leigos (pasta docs)](docs/)
+
+## Fonte dos dados
+
+Os dados originais são públicos e podem ser consultados no [Portal de Dados Abertos da PGFN](https://www.gov.br/pgfn/pt-br/assuntos/divida-ativa-da-uniao/transparencia-fiscal-1/dados-abertos).
+
+## Autora
+
+**Danielli Arçari**
+Analista de Dados | Microsoft Certified DP-900 | Power BI | SQL | Databricks | Python
+
+* [LinkedIn](https://www.linkedin.com/in/danielliarcari)
+* [Portfólio](https://danielliarcari.vercel.app)
