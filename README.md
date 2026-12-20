@@ -6,6 +6,8 @@ Ficam fora do recorte as dívidas de FGTS, que são publicadas em base separada,
 
 Um ponto importante para ler qualquer número deste projeto: a base mostra uma fotografia do estoque em aberto naquele trimestre, ou seja, tudo o que o governo tem direito a cobrar. Isso não significa dinheiro garantido em caixa, porque o total mistura dívidas em parcelamento ativo com cobranças travadas há anos na Justiça ou ligadas a empresas falidas.
 
+Se você quiser uma leitura mais rápida e em linguagem simples, sem termos técnicos de Direito Tributário ou de Engenharia de Dados, o projeto também conta com uma apresentação em PowerPoint (`.pptx`) e um dicionário de dados para leigos disponíveis na pasta `docs/`.
+
 ## O problema de negócio
 
 O estoque da Dívida Ativa da União está na casa dos trilhões de reais, mas a PGFN trabalha com equipe, orçamento e capacidade judicial limitados. Tratar todas as cobranças da mesma forma, especialmente levando milhões de dívidas pequenas para execução fiscal na Justiça, gera custo alto e retorno baixo.
@@ -49,7 +51,7 @@ A base do modelo é um Star Schema clássico ao redor da fato central (`f_divida
 
 ## Estrutura do dashboard
 
-O painel foi dividido em cinco páginas, saindo do panorama geral até chegar às ações práticas.
+O painel pode ser acessado diretamente no [Power BI Service](https://app.powerbi.com/groups/2478fa01-7652-4b35-af9e-a75dd3598fac/reports/93fcd3cf-2614-406c-8a39-fe343c4b1024/4eec4cc260257cd431c8?language=pt-BR&experience=power-bi) e foi dividido em cinco páginas, saindo do panorama geral até chegar às ações práticas.
 
 ### 1. Visão Geral
 Reúne o estoque consolidado, quantidade de inscrições, ticket médio, taxa global de judicialização, divisão por tipo de pessoa e categoria, além do fluxo entre o 1º e o 2º trimestres (permanência, novas entradas, saídas e quebras de acordo).
@@ -93,10 +95,12 @@ A LGPD protege dados de pessoas físicas, e não dados de empresas (CNPJ e razã
 
 ## Arquivos, código e documentação
 
-* [Notebook no Databricks com o pipeline completo (.ipynb)](arquivo_databricks/)
+* [Acessar o dashboard online no Power BI Service](https://app.powerbi.com/groups/2478fa01-7652-4b35-af9e-a75dd3598fac/reports/93fcd3cf-2614-406c-8a39-fe343c4b1024/4eec4cc260257cd431c8?language=pt-BR&experience=power-bi)
 * [Download do arquivo Power BI (.pbix na aba Releases)](https://github.com/danielli-arcari/analise-divida-ativa-pgfn/releases/latest)
+* [Apresentação executiva do projeto em PowerPoint para público não técnico (.pptx na pasta docs)](docs/)
 * [Dashboard Power BI exportado em PDF](docs/Projeto_divida_ativa_uniao_2026_PDF.pdf)
-* [Roteiro Técnico e Dicionário de Dados para Leigos (pasta docs)](docs/)
+* [Roteiro técnico e dicionário de dados para leigos (PDFs na pasta docs)](docs/)
+* [Notebook no Databricks com o pipeline completo (.ipynb)](arquivo_databricks/)
 
 ## Fonte dos dados
 
